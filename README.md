@@ -30,7 +30,7 @@ In Windows PowerShell, use:
 $env:FRED_API_KEY = 'your-key-here'
 ```
 
-Run `npm run preflight` in that same shell. Once all four checks pass, you’re ready to start.
+Run `npm run preflight` in that same shell. Once all five checks pass, you’re ready to start.
 
 Add your personal GitLab project as a remote, replacing `<internal-url>` with its clone URL:
 

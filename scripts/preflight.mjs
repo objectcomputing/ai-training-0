@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const key = process.env.FRED_API_KEY;
+// A pasted key often carries a trailing space or newline; FRED rejects it.
+const key = process.env.FRED_API_KEY?.trim();
 
 function report(passed, message) {
   console.log(`${passed ? "PASS" : "FAIL"} ${message}`);
@@ -17,7 +19,7 @@ report(
   (major === 22 && minor >= 13) || major === 24 || major >= 26,
   "Node version (requires 22.13 or later in 22.x, 24.x, or 26+)",
 );
-const hasKey = Boolean(key?.trim());
+const hasKey = Boolean(key);
 report(hasKey, hasKey ? "FRED_API_KEY is set" : "Set FRED_API_KEY in your shell");
 
 async function checkEnvFiles() {
@@ -26,12 +28,14 @@ async function checkEnvFiles() {
     if (!entry.name.startsWith(".env")) continue;
     const path = join(root, entry.name);
     if (!(await stat(path)).isFile()) continue;
-    if ((await readFile(path)).includes("FRED_API_KEY")) {
-      report(false, "Remove FRED_API_KEY from root .env* files");
+    const text = await readFile(path, "utf8");
+    // Catch the key under any variable name, not only FRED_API_KEY.
+    if (text.includes("FRED_API_KEY") || (hasKey && text.includes(key))) {
+      report(false, `Remove the FRED key from ${entry.name}; keep it in your shell only`);
       return;
     }
   }
-  report(true, "Root .env* files are free of FRED_API_KEY");
+  report(true, "Root .env* files are free of the FRED key");
 }
 
 try {
@@ -64,10 +68,29 @@ async function checkFred() {
     const data = await response.json();
     const found = Array.isArray(data?.seriess) && data.seriess.length > 0;
     report(found, found ? "FRED returned series data" : "FRED returned no series data");
-  } catch {
-    // Errors and response bodies can echo the credential-bearing URL.
-    report(false, "FRED lookup failed, timed out, or returned invalid JSON");
+  } catch (error) {
+    // Error messages can echo the credential-bearing URL, so print only the
+    // error code or name, never the message.
+    const code = error?.cause?.code ?? error?.name ?? "unknown error";
+    report(false, `FRED lookup failed (${code})`);
+    console.log(
+      "     Behind a proxy? Set HTTPS_PROXY and NODE_USE_ENV_PROXY=1.\n" +
+        "     TLS inspection? Set NODE_EXTRA_CA_CERTS to your company CA file.",
+    );
   }
 }
 
 await checkFred();
+
+// postinstall also does this, but managed npm configs often set
+// ignore-scripts, so preflight makes sure telemetry is off.
+try {
+  execFileSync(
+    process.execPath,
+    [join(root, "node_modules", "next", "dist", "bin", "next"), "telemetry", "disable"],
+    { stdio: "ignore", env: { ...process.env, FRED_API_KEY: "" } },
+  );
+  report(true, "Next.js telemetry is disabled");
+} catch {
+  report(false, "Could not disable Next.js telemetry; run npm ci first");
+}
