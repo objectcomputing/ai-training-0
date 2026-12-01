@@ -41,6 +41,14 @@ describe("parseObservations", () => {
     expect(obs[0]).toEqual({ date: "2026-09-01", value: 3.091 });
   });
 
+  it("drops empty, null and non-string values instead of reading them as $0", () => {
+    const rows = [null, "", "  ", 1.5, undefined, "abc", "2.5"].map((value, i) => ({
+      date: `200${i}-01-01`,
+      value,
+    }));
+    expect(parseObservations({ observations: rows })).toEqual([{ date: "2006-01-01", value: 2.5 }]);
+  });
+
   it("rejects a body without observations", () => {
     expect(() => parseObservations({ error_message: "nope" })).toThrow(FredError);
   });

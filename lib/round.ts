@@ -5,7 +5,9 @@ import { CPI_SERIES_ID, ITEMS } from "./items";
 import type { Item, PricePoint, Round } from "./types";
 
 const yearOf = (date: string) => Number(date.slice(0, 4));
-const toCents = (dollars: number) => Math.round(dollars * 100);
+// dollars * 100 can land just under a half cent (1.005 * 100 is
+// 100.49999999999999), so trim the floating-point noise before rounding.
+const toCents = (dollars: number) => Math.round(Number((dollars * 100).toFixed(6)));
 
 export function toPricePoints(obs: Observation[]): PricePoint[] {
   return obs
@@ -20,6 +22,7 @@ export function playableYears(history: PricePoint[], latestDate: string): number
   return history.filter((p) => p.year < currentYear).map((p) => p.year);
 }
 
+// `cents` may be fractional (an unrounded price), so the result is rounded once.
 export function adjustForInflation(cents: number, cpiThen: number, cpiNow: number): number {
   return Math.round((cents * cpiNow) / cpiThen);
 }
@@ -49,7 +52,10 @@ export function buildRound(input: {
   const history = allPoints.filter((p) => complete.has(p.year));
 
   const answer = history.find((p) => p.year === year);
-  if (!answer) throw new Error(`No complete-year price for ${item.label} in ${year}`);
+  const answerDollars = annual.find((o) => yearOf(o.date) === year)?.value;
+  if (!answer || answerDollars === undefined) {
+    throw new Error(`No complete-year price for ${item.label} in ${year}`);
+  }
   const cpiThen = cpiAnnual.find((o) => yearOf(o.date) === year);
   if (!cpiThen) throw new Error(`No CPI value for ${year}`);
 
@@ -59,7 +65,8 @@ export function buildRound(input: {
     answerCents: answer.cents,
     history,
     latest: { date: latest.date, cents: toCents(latest.value) },
-    adjustedCents: adjustForInflation(answer.cents, cpiThen.value, cpiLatest.value),
+    // From the unrounded price, so it is rounded only once.
+    adjustedCents: adjustForInflation(answerDollars * 100, cpiThen.value, cpiLatest.value),
   };
 }
 
