@@ -26,6 +26,15 @@ describe("price helpers", () => {
     expect(toPricePoints([{ date: "2019-01-01", value: 1.408 }])).toEqual([{ year: 2019, cents: 141 }]);
   });
 
+  it("rounds exact half cents up despite floating-point error", () => {
+    // 1.005 * 100 is 100.49999999999999 and 0.565 * 100 is 56.49999999999999.
+    const points = toPricePoints([
+      { date: "2000-01-01", value: 1.005 },
+      { date: "2001-01-01", value: 0.565 },
+    ]);
+    expect(points.map((p) => p.cents)).toEqual([101, 57]);
+  });
+
   it("leaves out the partial current year", () => {
     const years = playableYears(toPricePoints(eggsAnnual), eggsLatest.date);
     expect(years).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
@@ -52,6 +61,20 @@ describe("buildRound", () => {
   it("builds the sample eggs round from the FRED fixtures", () => {
     const round = buildRound({ item: ITEMS[0], year: 2019, annual: eggsAnnual, latest: eggsLatest, cpiAnnual, cpiLatest });
     expect(round).toEqual(SAMPLE_ROUNDS[0]);
+  });
+
+  it("adjusts the unrounded price for inflation, rounding only once", () => {
+    // $1.004 doubles to 200.8¢ → 201¢. Doubling the rounded 100¢ would give 200¢.
+    const round = buildRound({
+      item: ITEMS[0],
+      year: 2000,
+      annual: [{ date: "2000-01-01", value: 1.004 }],
+      latest: { date: "2001-06-01", value: 2 },
+      cpiAnnual: [{ date: "2000-01-01", value: 100 }],
+      cpiLatest: { date: "2001-06-01", value: 200 },
+    });
+    expect(round.answerCents).toBe(100);
+    expect(round.adjustedCents).toBe(201);
   });
 
   it("refuses a year with no complete data", () => {
