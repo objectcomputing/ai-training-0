@@ -17,7 +17,7 @@ export function Scoreboard({ round, totalRounds, score, best }: ScoreboardProps)
       {stats.map((stat) => (
         <div key={stat.label} className="rounded-xl border-2 border-teal bg-stage px-2 py-2">
           <dt className="text-xs font-semibold tracking-widest text-teal uppercase">{stat.label}</dt>
-          <dd className="font-display text-xl text-cream tabular-nums sm:text-2xl">{stat.value}</dd>
+          <dd className="font-display text-lg text-cream tabular-nums sm:text-2xl">{stat.value}</dd>
         </div>
       ))}
     </dl>
