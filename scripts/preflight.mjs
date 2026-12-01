@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-// A pasted key often carries a trailing space or newline; FRED rejects it.
-const key = process.env.FRED_API_KEY?.trim();
+const rawKey = process.env.FRED_API_KEY ?? "";
+const key = rawKey.trim();
 
 function report(passed, message) {
   console.log(`${passed ? "PASS" : "FAIL"} ${message}`);
@@ -21,6 +21,10 @@ report(
 );
 const hasKey = Boolean(key);
 report(hasKey, hasKey ? "FRED_API_KEY is set" : "Set FRED_API_KEY in your shell");
+if (hasKey && rawKey !== key) {
+  // The app reads the key as-is, and FRED rejects surrounding whitespace.
+  report(false, "FRED_API_KEY has extra spaces; set it again without them");
+}
 
 async function checkEnvFiles() {
   const entries = await readdir(root, { withFileTypes: true });
@@ -74,7 +78,7 @@ async function checkFred() {
     const code = error?.cause?.code ?? error?.name ?? "unknown error";
     report(false, `FRED lookup failed (${code})`);
     console.log(
-      "     Behind a proxy? Set HTTPS_PROXY and NODE_USE_ENV_PROXY=1.\n" +
+      "     Behind a proxy? Set HTTPS_PROXY and NODE_USE_ENV_PROXY=1 (Node 22.21+ or 24+).\n" +
         "     TLS inspection? Set NODE_EXTRA_CA_CERTS to your company CA file.",
     );
   }
