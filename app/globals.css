@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Short laptop screens: tighten type and spacing so every screen fits the
+   fixed-height frame without scrolling. */
+@custom-variant short {
+  @media (max-height: 920px) {
+    @slot;
+  }
+}
+
 /* A generic 1970s TV game-show look: saturated colours on a deep purple
    stage, chunky display type from the system font stack, and a few showy
    CSS-only animations that are switched off for prefers-reduced-motion. */

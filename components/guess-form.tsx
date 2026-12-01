@@ -17,7 +17,7 @@ export function GuessForm({ label, onSubmit, disabled = false }: GuessFormProps)
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // The button the player just clicked (Start, Next round, Bonus round) is
+  // The button the player just clicked (Play, Next round, Bonus round) is
   // gone once this form appears, so put focus where the next answer goes.
   useEffect(() => {
     inputRef.current?.focus();
@@ -36,7 +36,7 @@ export function GuessForm({ label, onSubmit, disabled = false }: GuessFormProps)
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mx-auto mt-6 w-full max-w-sm">
+    <form onSubmit={handleSubmit} noValidate className="mx-auto mt-6 w-full max-w-sm short:mt-3">
       <label htmlFor={id} className="block text-center font-display text-lg text-gold">
         {label}
       </label>
