@@ -14,8 +14,8 @@ const version = /^(\d+)\.(\d+)\.\d+$/.exec(process.versions.node);
 const major = Number(version?.[1]);
 const minor = Number(version?.[2]);
 report(
-  (major === 22 && minor >= 12) || major === 24 || major >= 26,
-  "Node version (requires 22.12.x or later in 22.x, 24.x, or 26+)",
+  (major === 22 && minor >= 13) || major === 24 || major >= 26,
+  "Node version (requires 22.13 or later in 22.x, 24.x, or 26+)",
 );
 const hasKey = Boolean(key?.trim());
 report(hasKey, hasKey ? "FRED_API_KEY is set" : "Set FRED_API_KEY in your shell");
