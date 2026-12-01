@@ -4,7 +4,7 @@ This is the starter for a hands-on Claude Code workshop. You’ll build a Next.j
 
 ## Prerequisites
 
-- Node.js 22.12 or later in the 22.x line, 24.x, or 26 and later. The included `.nvmrc` selects Node 24.
+- Node.js 22.13 or later in the 22.x line, 24.x, or 26 and later. The included `.nvmrc` selects Node 24.
 - Git and Claude Code.
 - A free [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html).
 
