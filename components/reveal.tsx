@@ -42,7 +42,7 @@ export function Reveal({ round, guessCents, score, onNext, nextLabel, bonus = fa
   }, []);
 
   return (
-    <section aria-live="polite" className="text-center">
+    <section className="text-center">
       <p className="text-sm font-semibold tracking-widest text-teal uppercase">
         {item.label}, {item.unit}, {year}
         {bonus && " — in today's dollars"}
@@ -50,7 +50,7 @@ export function Reveal({ round, guessCents, score, onNext, nextLabel, bonus = fa
 
       <h2 ref={headingRef} tabIndex={-1} className="mt-3 focus:outline-none">
         <span className="sr-only">It cost </span>
-        <span className="inline-block rounded-3xl border-4 border-gold bg-cream px-8 py-3 font-display text-6xl text-ink shadow-[6px_6px_0_var(--color-magenta)] motion-safe:animate-flip sm:text-7xl">
+        <span className="inline-block rounded-3xl border-4 border-gold bg-cream px-4 py-3 font-display text-5xl text-ink shadow-[6px_6px_0_var(--color-magenta)] motion-safe:animate-flip sm:px-8 sm:text-7xl">
           {formatCents(answerCents)}
         </span>
       </h2>

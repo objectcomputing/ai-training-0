@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { parseDollars } from "@/lib/money";
 
 type GuessFormProps = {
@@ -15,6 +15,13 @@ export function GuessForm({ label, onSubmit, disabled = false }: GuessFormProps)
   const id = useId();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // The button the player just clicked (Start, Next round, Bonus round) is
+  // gone once this form appears, so put focus where the next answer goes.
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +46,7 @@ export function GuessForm({ label, onSubmit, disabled = false }: GuessFormProps)
             $
           </span>
           <input
+            ref={inputRef}
             id={id}
             type="text"
             inputMode="decimal"
@@ -49,7 +57,7 @@ export function GuessForm({ label, onSubmit, disabled = false }: GuessFormProps)
             disabled={disabled}
             aria-invalid={error !== null}
             aria-describedby={error ? `${id}-error` : undefined}
-            className="w-full bg-transparent py-2 pl-1 font-display text-2xl text-ink placeholder:text-ink/40 focus:outline-none"
+            className="w-full bg-transparent py-2 pl-1 font-display text-2xl text-ink placeholder:text-ink/40"
           />
         </div>
         <button

@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import { useBestScore } from "@/lib/best-score";
 import { gameReducer, initialState, ROUNDS_PER_GAME, totalScore } from "@/lib/game";
 import { formatCents } from "@/lib/money";
@@ -24,6 +24,15 @@ export function Game() {
   // The in-flight /api/game request, so a restart can cancel it and a late
   // response from an old game is never applied to a new one.
   const request = useRef<AbortController | null>(null);
+  // The loading, game-over and error screens each have a heading here. The
+  // button that led to them is gone, so focus moves to the heading instead of
+  // falling back to the page. Guess screens focus their input (GuessForm) and
+  // reveals focus the answer (Reveal).
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [state.phase]);
 
   // Called from the Start, Play again and Try again buttons. The fetch lives
   // in this click handler, not in an effect or during render.
@@ -96,9 +105,13 @@ export function Game() {
     case "loading":
       return (
         <div className="text-center">
-          <p role="status" className="font-display text-2xl text-gold motion-safe:animate-pulse">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-display text-2xl text-gold focus:outline-none motion-safe:animate-pulse"
+          >
             Warming up the time machine…
-          </p>
+          </h2>
           {quitButton}
         </div>
       );
@@ -170,7 +183,9 @@ export function Game() {
     case "over":
       return (
         <div className="text-center">
-          <h2 className="font-display text-3xl text-gold">Game over!</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="font-display text-3xl text-gold focus:outline-none">
+            Game over!
+          </h2>
           <p className="mt-4 text-lg">Your total</p>
           <p className="font-display text-6xl text-cream">{score.toLocaleString("en-US")}</p>
           <p className="mt-1 text-sm text-cream/80">out of {MAX_TOTAL.toLocaleString("en-US")}</p>
@@ -200,7 +215,9 @@ export function Game() {
     case "error":
       return (
         <div className="text-center">
-          <h2 className="font-display text-3xl text-gold">The time machine is stuck!</h2>
+          <h2 ref={headingRef} tabIndex={-1} className="font-display text-3xl text-gold focus:outline-none">
+            The time machine is stuck!
+          </h2>
           <p role="alert" className="mx-auto mt-4 max-w-md rounded-2xl bg-stage p-4 text-left">
             {state.error}
           </p>
