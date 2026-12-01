@@ -58,7 +58,7 @@ for ((i = 0; i < count; i++)); do
   checkpoint=${checkpoints[i]}
   echo "Verifying origin/$checkpoint"
   git worktree add --detach "$worktree" "refs/remotes/origin/$checkpoint"
-  if ! (cd "$worktree" && npm ci && npm run check && npm run build); then
+  if ! (cd "$worktree" && npm ci && npm run check); then
     echo "FAIL origin/$checkpoint (passed $i of $count checkpoints)" >&2
     exit 1
   fi

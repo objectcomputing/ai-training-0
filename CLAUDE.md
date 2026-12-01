@@ -3,7 +3,7 @@ Guess-the-historical-price game (Next.js) using FRED average-price data.
 @AGENTS.md
 
 ## Done means
-Run `npm run check` (lint, types, tests) before saying a task is complete.
+Run `npm run check` (lint, types, tests, build) before saying a task is complete.
 
 ## Secrets
 FRED_API_KEY comes from the environment, read server-side only.
