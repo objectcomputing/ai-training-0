@@ -1,4 +1,4 @@
-export type Category = "food" | "energy" | "housing";
+export type Category = "food" | "energy";
 
 export type Item = { seriesId: string; label: string; unit: string; category: Category };
 
