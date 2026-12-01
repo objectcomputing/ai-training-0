@@ -18,19 +18,15 @@ git clone --single-branch -b main <url>
 
 Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`.
 
-Set your FRED key in the current shell **before** starting `claude` or `npm run dev`. Never put the key in a file. These commands prompt for the key, so it doesn't end up in your shell history. Paste the key and press Enter.
+Create a file named `.env` in the repo root holding your FRED key:
 
 ```sh
-read -rs FRED_API_KEY && export FRED_API_KEY
+FRED_API_KEY=your-key-here
 ```
 
-In Windows PowerShell, use:
+`npm run dev` loads `.env` automatically. Git ignores it, so the key is never committed; don't paste the key anywhere else.
 
-```powershell
-$env:FRED_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'FRED API key' -AsSecureString)).Password
-```
-
-Run `npm run preflight` in that same shell. Once all five checks pass, you’re ready to start.
+Run `npm run preflight`. Once all five checks pass, you’re ready to start.
 
 Add your personal GitLab project as a remote, replacing `<internal-url>` with its clone URL:
 
