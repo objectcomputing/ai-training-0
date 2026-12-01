@@ -224,13 +224,11 @@ export function Game() {
           <div className="mx-auto mt-4 max-w-md text-left text-sm">
             <p className="font-semibold text-teal">No FRED key yet?</p>
             <ol className="mt-1 list-decimal space-y-1 pl-5">
-              <li>Stop the dev server (Ctrl+C).</li>
               <li>
-                Set your FRED API key in that same shell, as the README shows. Never put the key in
-                a file.
+                Add your FRED API key to <code>.env</code> in the repo root, as the README shows.
               </li>
               <li>
-                Run <code>npm run dev</code> again from that shell, then click Try again.
+                Restart <code>npm run dev</code>, then click Try again.
               </li>
             </ol>
           </div>
