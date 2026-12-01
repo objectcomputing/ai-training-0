@@ -1,34 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Price Is Right: Time Machine
 
-## Getting Started
+This is the starter for a hands-on Claude Code workshop. You’ll build a Next.js game with historical prices from the St. Louis Fed’s FRED data. Each checkpoint gives you a place to rejoin the workshop if you fall behind.
 
-First, run the development server:
+## Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 22.12 or later in the 22.x line, 24.x, or 26 and later. The included `.nvmrc` selects Node 24.
+- Git and Claude Code.
+- A free [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html).
+
+## Setup
+
+Replace `<url>` with the workshop repository URL. Clone only `main` so Claude can’t read the finished checkpoint branches from your local clone.
+
+```sh
+git clone --single-branch -b main <url>
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Set your FRED key in the current shell **before** starting `claude` or `npm run dev`. Never put the key in a file. Replace the placeholder with your own key.
 
-## Learn More
+```sh
+export FRED_API_KEY='your-key-here'
+```
 
-To learn more about Next.js, take a look at the following resources:
+In Windows PowerShell, use:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```powershell
+$env:FRED_API_KEY = 'your-key-here'
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Run `npm run preflight` in that same shell. Once all four checks pass, you’re ready to start.
 
-## Deploy on Vercel
+Add your personal GitLab project as a remote, replacing `<internal-url>` with its clone URL:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sh
+git remote add gitlab <internal-url>
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Checkpoints
+
+| Branch | Workshop position |
+| --- | --- |
+| `main` = `checkpoint/01-skeleton` | Starting point |
+| `checkpoint/02-core` | Core build complete |
+| `checkpoint/03-round-writers` | After Parallel round writers |
+| `checkpoint/04-fred-mcp` | After Live FRED lookup with an MCP server |
+| `checkpoint/05-house-rules` | After House rules |
+
+## Catch up
+
+Save your work, then fetch just the checkpoint you need. This example starts a personal branch from the core checkpoint and pushes it to GitLab. The final reset is optional and discards uncommitted tracked changes and local commits since the fetched checkpoint.
+
+```sh
+git add -A && git commit -m "my work"     # or: git stash -u
+git fetch origin checkpoint/02-core
+git switch -c my-spinouts FETCH_HEAD
+npm ci
+git push -u gitlab my-spinouts
+# throw away a broken attempt (re-run the fetch line first)
+git reset --hard FETCH_HEAD
+```
