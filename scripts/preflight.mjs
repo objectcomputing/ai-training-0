@@ -6,7 +6,7 @@ import { join } from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const envFiles = [".env.local", ".env"].filter((name) => existsSync(join(root, name)));
 
-// `npm run dev` loads these files the same way; a shell variable wins.
+// `npm run dev` loads these files too; a variable set in the shell wins.
 for (const name of envFiles) process.loadEnvFile(join(root, name));
 const rawKey = process.env.FRED_API_KEY ?? "";
 const key = rawKey.trim();
@@ -43,7 +43,8 @@ report(
   tracked.length === 0,
   tracked.length === 0
     ? "Key files are ignored by git"
-    : `Add ${tracked.join(" and ")} to .gitignore so the key is never committed`,
+    : `Git would commit ${tracked.join(" and ")}: add it to .gitignore, or if it was ` +
+        "already committed, run `git rm --cached` on it and get a new FRED key",
 );
 
 async function checkFred() {
