@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearFredCache, MissingApiKeyError, parseObservations } from "./fred";
+import {
+  FRED_CPI_ANNUAL_JSON,
+  FRED_CPI_LATEST_JSON,
+  FRED_EGGS_ANNUAL_JSON,
+  FRED_EGGS_LATEST_JSON,
+  SAMPLE_ROUNDS,
+} from "./fixtures";
+import { CPI_SERIES_ID, ITEMS } from "./items";
+import { adjustForInflation, buildRound, createGame, pickItems, playableYears, toPricePoints } from "./round";
+
+const eggsAnnual = parseObservations(FRED_EGGS_ANNUAL_JSON);
+const eggsLatest = parseObservations(FRED_EGGS_LATEST_JSON)[0];
+const cpiAnnual = parseObservations(FRED_CPI_ANNUAL_JSON);
+const cpiLatest = parseObservations(FRED_CPI_LATEST_JSON)[0];
+
+// A repeatable stand-in for Math.random.
+function sequence(...values: number[]) {
+  let i = 0;
+  return () => values[i++ % values.length];
+}
+
+describe("price helpers", () => {
+  it("converts dollars to whole cents", () => {
+    expect(toPricePoints([{ date: "2019-01-01", value: 1.408 }])).toEqual([{ year: 2019, cents: 141 }]);
+  });
+
+  it("leaves out the partial current year", () => {
+    const years = playableYears(toPricePoints(eggsAnnual), eggsLatest.date);
+    expect(years).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+  });
+
+  it("adjusts for inflation with the CPI ratio", () => {
+    expect(adjustForInflation(100, 100, 250)).toBe(250);
+    expect(adjustForInflation(141, 255.657, 331.842)).toBe(183);
+  });
+});
+
+describe("pickItems", () => {
+  it("picks the requested number of distinct items", () => {
+    for (const random of [Math.random, sequence(0), sequence(0.999)]) {
+      const picked = pickItems(ITEMS, 5, random);
+      expect(picked).toHaveLength(5);
+      expect(new Set(picked.map((i) => i.seriesId)).size).toBe(5);
+      picked.forEach((item) => expect(ITEMS).toContain(item));
+    }
+  });
+});
+
+describe("buildRound", () => {
+  it("builds the sample eggs round from the FRED fixtures", () => {
+    const round = buildRound({ item: ITEMS[0], year: 2019, annual: eggsAnnual, latest: eggsLatest, cpiAnnual, cpiLatest });
+    expect(round).toEqual(SAMPLE_ROUNDS[0]);
+  });
+
+  it("refuses a year with no complete data", () => {
+    const input = { item: ITEMS[0], annual: eggsAnnual, latest: eggsLatest, cpiAnnual, cpiLatest };
+    expect(() => buildRound({ ...input, year: 2026 })).toThrow(/2026/);
+  });
+});
+
+describe("createGame", () => {
+  beforeEach(() => {
+    clearFredCache();
+    vi.stubEnv("FRED_API_KEY", "test-key");
+    // CPI requests get the CPI fixtures; every item gets the eggs fixtures.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string) => {
+        const params = new URL(input).searchParams;
+        const isCpi = params.get("series_id") === CPI_SERIES_ID;
+        const isLatest = params.get("sort_order") === "desc";
+        if (isCpi) return Response.json(isLatest ? FRED_CPI_LATEST_JSON : FRED_CPI_ANNUAL_JSON);
+        return Response.json(isLatest ? FRED_EGGS_LATEST_JSON : FRED_EGGS_ANNUAL_JSON);
+      }),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("builds five rounds with different items and complete years", async () => {
+    const rounds = await createGame(5, sequence(0.1, 0.5, 0.9, 0.3, 0.7));
+
+    expect(rounds).toHaveLength(5);
+    expect(new Set(rounds.map((r) => r.item.seriesId)).size).toBe(5);
+    for (const round of rounds) {
+      expect(round.year).toBeGreaterThanOrEqual(2018);
+      expect(round.year).toBeLessThanOrEqual(2025);
+      expect(round.history.map((p) => p.year)).toContain(round.year);
+    }
+    // Annual + latest for five items and for CPI.
+    expect(fetch).toHaveBeenCalledTimes(12);
+  });
+
+  it("fails with MissingApiKeyError when the key is unset", async () => {
+    vi.stubEnv("FRED_API_KEY", undefined);
+    await expect(createGame()).rejects.toThrow(MissingApiKeyError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
