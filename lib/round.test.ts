@@ -35,9 +35,19 @@ describe("price helpers", () => {
     expect(points.map((p) => p.cents)).toEqual([101, 57]);
   });
 
-  it("leaves out the partial current year", () => {
+  it("plays every complete year from the FRED fixtures", () => {
+    // FRED sends "." for the partial 2026, so parsing has already dropped it.
     const years = playableYears(toPricePoints(eggsAnnual), eggsLatest.date);
     expect(years).toEqual([2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]);
+  });
+
+  it("leaves out the latest observation's year even if it has a value", () => {
+    const history = [
+      { year: 2024, cents: 317 },
+      { year: 2025, cents: 462 },
+      { year: 2026, cents: 321 },
+    ];
+    expect(playableYears(history, "2026-09-01")).toEqual([2024, 2025]);
   });
 
   it("adjusts for inflation with the CPI ratio", () => {
@@ -84,20 +94,33 @@ describe("buildRound", () => {
 });
 
 describe("createGame", () => {
-  beforeEach(() => {
-    clearFredCache();
-    vi.stubEnv("FRED_API_KEY", "test-key");
-    // CPI requests get the CPI fixtures; every item gets the eggs fixtures.
+  // CPI requests get the CPI fixtures (or `cpiAnnualJson`); every item gets
+  // the eggs fixtures.
+  function stubFred(cpiAnnualJson: unknown = FRED_CPI_ANNUAL_JSON) {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (input: string) => {
         const params = new URL(input).searchParams;
         const isCpi = params.get("series_id") === CPI_SERIES_ID;
         const isLatest = params.get("sort_order") === "desc";
-        if (isCpi) return Response.json(isLatest ? FRED_CPI_LATEST_JSON : FRED_CPI_ANNUAL_JSON);
+        if (isCpi) return Response.json(isLatest ? FRED_CPI_LATEST_JSON : cpiAnnualJson);
         return Response.json(isLatest ? FRED_EGGS_LATEST_JSON : FRED_EGGS_ANNUAL_JSON);
       }),
     );
+  }
+
+  // The CPI annual fixture cut down to the given years.
+  function cpiAnnualFor(years: number[]) {
+    return {
+      ...FRED_CPI_ANNUAL_JSON,
+      observations: FRED_CPI_ANNUAL_JSON.observations.filter((o) => years.includes(Number(o.date.slice(0, 4)))),
+    };
+  }
+
+  beforeEach(() => {
+    clearFredCache();
+    vi.stubEnv("FRED_API_KEY", "test-key");
+    stubFred();
   });
 
   afterEach(() => {
@@ -117,6 +140,19 @@ describe("createGame", () => {
     }
     // Annual + latest for five items and for CPI.
     expect(fetch).toHaveBeenCalledTimes(12);
+  });
+
+  it("only picks years that also have a CPI value", async () => {
+    // The eggs data covers 2018–2025, but CPI only 2019. Random 0 would pick
+    // 2018, the first item year, if years without CPI were not filtered out.
+    stubFred(cpiAnnualFor([2019]));
+    const rounds = await createGame(5, sequence(0));
+    expect(rounds.map((r) => r.year)).toEqual([2019, 2019, 2019, 2019, 2019]);
+  });
+
+  it("fails when an item has no year with both a price and a CPI value", async () => {
+    stubFred(cpiAnnualFor([1980]));
+    await expect(createGame(5, sequence(0))).rejects.toThrow(/No playable years/);
   });
 
   it("fails with MissingApiKeyError when the key is unset", async () => {

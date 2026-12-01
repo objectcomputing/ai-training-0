@@ -7,7 +7,7 @@ type PriceTagProps = {
   priceCents?: number; // leave out while the player is still guessing
 };
 
-// A big swinging price-tag card: "A dozen eggs, per dozen, 1983".
+// A big swinging price-tag card: "Eggs, per dozen, 1983".
 export function PriceTag({ item, year, priceCents }: PriceTagProps) {
   return (
     <div className="mx-auto w-full max-w-sm origin-top -rotate-2 motion-safe:animate-swing">
