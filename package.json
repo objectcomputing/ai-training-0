@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "check": "npm run lint && npm run typecheck && npm test"
+    "check": "npm run lint && npm run typecheck && npm test",
+    "preflight": "node scripts/preflight.mjs",
+    "postinstall": "next telemetry disable"
   },
   "dependencies": {
     "next": "16.4.6",
