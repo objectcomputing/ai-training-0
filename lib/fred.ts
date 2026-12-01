@@ -12,8 +12,7 @@ export class MissingApiKeyError extends Error {
   constructor() {
     super(
       "FRED_API_KEY is not set. Get a free key at https://fred.stlouisfed.org/docs/api/api_key.html, " +
-        "set FRED_API_KEY in your shell, then run `npm run dev` from that same shell. " +
-        "Never put the key in a file.",
+        "add the line FRED_API_KEY=<your key> to .env in the repo root, then restart `npm run dev`.",
     );
     this.name = "MissingApiKeyError";
   }
