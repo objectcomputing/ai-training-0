@@ -18,16 +18,16 @@ git clone --single-branch -b main <url>
 
 Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`.
 
-Set your FRED key in the current shell **before** starting `claude` or `npm run dev`. Never put the key in a file. Replace the placeholder with your own key.
+Set your FRED key in the current shell **before** starting `claude` or `npm run dev`. Never put the key in a file. These commands prompt for the key, so it doesn't end up in your shell history. Paste the key and press Enter.
 
 ```sh
-export FRED_API_KEY='your-key-here'
+read -rs FRED_API_KEY && export FRED_API_KEY
 ```
 
 In Windows PowerShell, use:
 
 ```powershell
-$env:FRED_API_KEY = 'your-key-here'
+$env:FRED_API_KEY = Read-Host 'FRED API key'
 ```
 
 Run `npm run preflight` in that same shell. Once all five checks pass, you’re ready to start.
@@ -50,14 +50,21 @@ git remote add gitlab <internal-url>
 
 ## Catch up
 
-Save your work, then fetch just the checkpoint you need. This example starts a personal branch from the core checkpoint and pushes it to GitLab. The final reset is optional and discards uncommitted tracked changes and local commits since the fetched checkpoint.
+Save your work, then fetch just the checkpoint you need and start a new branch from it. This example catches up to the core checkpoint. Use a new branch name each time you catch up. These commands work in any shell, including PowerShell.
 
 ```sh
-git add -A && git commit -m "my work"     # or: git stash -u
+git add -A
+git commit -m "my work"
 git fetch origin checkpoint/02-core
 git switch -c my-spinouts FETCH_HEAD
 npm ci
 git push -u gitlab my-spinouts
-# throw away a broken attempt (re-run the fetch line first)
+```
+
+To throw away a broken attempt and go back to the checkpoint, fetch it again and reset. This discards uncommitted changes and your commits since the checkpoint. If you had already pushed the branch, the next push needs `--force-with-lease`.
+
+```sh
+git fetch origin checkpoint/02-core
 git reset --hard FETCH_HEAD
+git push --force-with-lease gitlab my-spinouts
 ```
