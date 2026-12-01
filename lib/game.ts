@@ -73,7 +73,8 @@ export function gameReducer(s: GameState, a: GameAction): GameState {
 
     case "loaded":
       if (s.phase !== "loading") return s;
-      if (a.rounds.length < ROUNDS_PER_GAME) {
+      // The rounds come from a fetch, so a malformed body must not crash the page.
+      if (!Array.isArray(a.rounds) || a.rounds.length < ROUNDS_PER_GAME) {
         return { ...s, phase: "error", error: "Not enough rounds to play a game." };
       }
       return { ...s, phase: "guessing", rounds: a.rounds.slice(0, ROUNDS_PER_GAME), index: 0 };

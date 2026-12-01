@@ -11,13 +11,19 @@ import {
 describe("closeness", () => {
   it.each([
     [0, 100],
-    [0.05, 100],
-    [0.1, 89],
-    [0.25, 56],
-    [0.5, 0],
-    [0.9, 0],
-  ])("scores an error of %s as %i of 100", (error, points) => {
-    expect(closeness(error, 100)).toBe(points);
+    [5, 100],
+    [10, 89],
+    [25, 56],
+    [50, 0],
+    [90, 0],
+  ])("scores %i¢ off a 100¢ price as %i of 100", (off, points) => {
+    expect(closeness(off, 100, 100)).toBe(points);
+  });
+
+  it("rounds an exact half point up", () => {
+    // 157¢ off 800¢ is exactly 67.5 points; floating point used to give 67.
+    expect(closeness(157, 800, 100)).toBe(68);
+    expect(scoreGuess(643, 800).points).toBe(68);
   });
 });
 

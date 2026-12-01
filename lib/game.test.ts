@@ -80,6 +80,15 @@ describe("gameReducer", () => {
     expect(s.error).toBeTruthy();
   });
 
+  it("goes to error instead of crashing when the rounds are missing or not a list", () => {
+    // What a 200 response of {} or {"rounds": null} turns into.
+    for (const rounds of [undefined, null, {}, "rounds"]) {
+      const s = play([{ type: "start" }, { type: "loaded", rounds: rounds as unknown as Round[] }]);
+      expect(s.phase).toBe("error");
+      expect(s.error).toBeTruthy();
+    }
+  });
+
   it("can start again from over or error with a clean slate", () => {
     const over = play(
       [{ type: "bonusGuess", cents: 100 }, { type: "finish" }],

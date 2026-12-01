@@ -34,15 +34,18 @@ function apiKey(): string {
 }
 
 // Turns a FRED observations JSON body into numbers. FRED marks missing
-// values with ".", so those are dropped.
+// values with ".", so those are dropped, along with anything else that is not
+// a non-empty numeric string (Number("") and Number(null) would be 0).
 export function parseObservations(json: unknown): Observation[] {
   const rows = (json as { observations?: unknown } | null)?.observations;
   if (!Array.isArray(rows)) throw new FredError(null);
 
   return rows.flatMap((row: { date?: unknown; value?: unknown } | null) => {
-    const value = Number(row?.value);
-    if (typeof row?.date !== "string" || row.value === "." || !Number.isFinite(value)) return [];
-    return [{ date: row.date, value }];
+    if (typeof row?.date !== "string" || typeof row.value !== "string" || row.value.trim() === "") {
+      return [];
+    }
+    const value = Number(row.value); // "." becomes NaN
+    return Number.isFinite(value) ? [{ date: row.date, value }] : [];
   });
 }
 
