@@ -1,9 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const envFiles = [".env.local", ".env"].filter((name) => existsSync(join(root, name)));
+
+// `npm run dev` loads these files the same way; a shell variable wins.
+for (const name of envFiles) process.loadEnvFile(join(root, name));
 const rawKey = process.env.FRED_API_KEY ?? "";
 const key = rawKey.trim();
 
@@ -20,33 +24,27 @@ report(
   "Node version (requires 22.13 or later in 22.x, 24.x, or 26+)",
 );
 const hasKey = Boolean(key);
-report(hasKey, hasKey ? "FRED_API_KEY is set" : "Set FRED_API_KEY in your shell");
+report(hasKey, hasKey ? "FRED_API_KEY is set" : "Add FRED_API_KEY=<your key> to .env");
 if (hasKey && rawKey !== key) {
   // The app reads the key as-is, and FRED rejects surrounding whitespace.
-  report(false, "FRED_API_KEY has extra spaces; set it again without them");
+  report(false, "FRED_API_KEY has extra spaces; remove them");
 }
 
-async function checkEnvFiles() {
-  const entries = await readdir(root, { withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.name.startsWith(".env")) continue;
-    const path = join(root, entry.name);
-    if (!(await stat(path)).isFile()) continue;
-    const text = await readFile(path, "utf8");
-    // Catch the key under any variable name, not only FRED_API_KEY.
-    if (text.includes("FRED_API_KEY") || (hasKey && text.includes(key))) {
-      report(false, `Remove the FRED key from ${entry.name}; keep it in your shell only`);
-      return;
-    }
+// A key file must never be committed.
+const tracked = envFiles.filter((name) => {
+  try {
+    execFileSync("git", ["check-ignore", "-q", name], { cwd: root, stdio: "ignore" });
+    return false;
+  } catch {
+    return true;
   }
-  report(true, "Root .env* files are free of the FRED key");
-}
-
-try {
-  await checkEnvFiles();
-} catch {
-  report(false, "Could not inspect root .env* files");
-}
+});
+report(
+  tracked.length === 0,
+  tracked.length === 0
+    ? "Key files are ignored by git"
+    : `Add ${tracked.join(" and ")} to .gitignore so the key is never committed`,
+);
 
 async function checkFred() {
   if (!hasKey) {

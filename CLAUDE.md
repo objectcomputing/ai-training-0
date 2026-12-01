@@ -6,8 +6,8 @@ Guess-the-historical-price game (Next.js) using FRED average-price data.
 Run `npm run check` (lint, types, tests, build) before saying a task is complete.
 
 ## Secrets
-FRED_API_KEY comes from the environment, read server-side only.
-Never write it to a file, never prefix it NEXT_PUBLIC_, never print it.
+FRED_API_KEY lives in `.env` (gitignored) and is read server-side only.
+Never commit it, read or print `.env`, or prefix the key NEXT_PUBLIC_.
 
 ## Git
 Work on a branch, not main. Small commits with clear messages.
