@@ -33,8 +33,9 @@ function fredResponse(
 }
 
 // Eggs (APU0000708111), annual averages (frequency=a&aggregation_method=avg),
-// trimmed to 2018 onward. 2026 is a partial year (data runs through Oct 2026)
-// and must not become a playable year or a history point.
+// trimmed to 2018 onward. Like the real API, FRED reports the partial current
+// year (2026, data runs through Oct 2026) as "." because it has no complete
+// annual average yet.
 export const FRED_EGGS_ANNUAL_JSON = fredResponse(
   [
     ["2018-01-01", "1.743"],
@@ -45,7 +46,7 @@ export const FRED_EGGS_ANNUAL_JSON = fredResponse(
     ["2023-01-01", "2.882"],
     ["2024-01-01", "3.172"],
     ["2025-01-01", "4.617"],
-    ["2026-01-01", "3.213"],
+    ["2026-01-01", "."],
   ],
   { sortOrder: "asc", limit: 100000, count: 9 },
 );
@@ -70,8 +71,8 @@ export const FRED_EGGS_LATEST_JSON = fredResponse(
   { sortOrder: "desc", limit: 12, count: 562 },
 );
 
-// CPI (CPIAUCSL), annual averages for the years the sample rounds use, plus a
-// partial 2026.
+// CPI (CPIAUCSL), annual averages for the years the sample rounds use, plus
+// the partial 2026 that FRED reports as ".".
 export const FRED_CPI_ANNUAL_JSON = fredResponse(
   [
     ["1980-01-01", "82.384"],
@@ -86,7 +87,7 @@ export const FRED_CPI_ANNUAL_JSON = fredResponse(
     ["2023-01-01", "304.702"],
     ["2024-01-01", "313.689"],
     ["2025-01-01", "321.981"],
-    ["2026-01-01", "329.115"],
+    ["2026-01-01", "."],
   ],
   { sortOrder: "asc", limit: 100000, count: 13 },
 );
@@ -117,8 +118,8 @@ function item(seriesId: string): Item {
 }
 
 // Five rounds with distinct items. answerCents is the history point for the
-// round's year, and adjustedCents = Math.round(answerCents * 331.842 / cpiThen)
-// using the CPI fixtures above. Round 0 (eggs) is exactly what buildRound should
+// round's year, and adjustedCents is the round's unrounded annual price times
+// 331.842 / cpiThen, rounded once, using the CPI fixtures above. Round 0 (eggs) is exactly what buildRound should
 // produce from the eggs and CPI JSON above. The other histories are sampled
 // every five years to stay short; real rounds have one point per year.
 export const SAMPLE_ROUNDS: Round[] = [

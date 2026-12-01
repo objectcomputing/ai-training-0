@@ -115,7 +115,7 @@ describe("getAnnualAverages", () => {
     expect((error as FredError).message).not.toContain("stlouisfed");
 
     fetchMock.mockImplementation(async () => Response.json(FRED_EGGS_ANNUAL_JSON));
-    await expect(getAnnualAverages("APU0000708111")).resolves.toHaveLength(9);
+    await expect(getAnnualAverages("APU0000708111")).resolves.toHaveLength(8);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
