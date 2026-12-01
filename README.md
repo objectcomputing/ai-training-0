@@ -27,7 +27,7 @@ read -rs FRED_API_KEY && export FRED_API_KEY
 In Windows PowerShell, use:
 
 ```powershell
-$env:FRED_API_KEY = Read-Host 'FRED API key'
+$env:FRED_API_KEY = [Net.NetworkCredential]::new('', (Read-Host 'FRED API key' -AsSecureString)).Password
 ```
 
 Run `npm run preflight` in that same shell. Once all five checks pass, you’re ready to start.
