@@ -1,15 +1,9 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const envFiles = [".env.local", ".env"].filter((name) => existsSync(join(root, name)));
-
-// `npm run dev` loads these files too; a variable set in the shell wins.
-for (const name of envFiles) process.loadEnvFile(join(root, name));
-const rawKey = process.env.FRED_API_KEY ?? "";
-const key = rawKey.trim();
 
 function report(passed, message) {
   console.log(`${passed ? "PASS" : "FAIL"} ${message}`);
@@ -23,39 +17,69 @@ report(
   (major === 22 && minor >= 13) || major === 24 || major >= 26,
   "Node version (requires 22.13 or later in 22.x, 24.x, or 26+)",
 );
-const hasKey = Boolean(key);
-report(hasKey, hasKey ? "FRED_API_KEY is set" : "Add FRED_API_KEY=<your key> to .env");
-if (hasKey && rawKey !== key) {
-  // The app reads the key as-is, and FRED rejects surrounding whitespace.
-  report(false, "FRED_API_KEY has extra spaces; remove them");
-}
 
-// A key file must never be committed.
-const tracked = envFiles.filter((name) => {
-  try {
-    execFileSync("git", ["check-ignore", "-q", name], { cwd: root, stdio: "ignore" });
-    return false;
-  } catch {
-    return true;
-  }
-});
+// npm ci runs this project's setup scripts, such as the one that installs a
+// Git commit hook from the Ship step on, and ignore-scripts skips them. Ask
+// npm for the effective value, so every npmrc and npm_config_* environment
+// variable counts. `npm run` names its own CLI in npm_execpath; otherwise the
+// shell finds npm (npm.cmd on Windows).
+function npmConfig(name) {
+  const cli = process.env.npm_execpath;
+  const options = {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  };
+  const output = cli?.endsWith("npm-cli.js")
+    ? execFileSync(process.execPath, [cli, "config", "get", name], options)
+    : execSync(`npm config get ${name}`, options);
+  return output.trim();
+}
+let ignoreScripts;
+try {
+  ignoreScripts = npmConfig("ignore-scripts");
+} catch {
+  ignoreScripts = "unknown";
+}
 report(
-  tracked.length === 0,
-  tracked.length === 0
-    ? "Key files are ignored by git"
-    : `Git would commit ${tracked.join(" and ")}: add it to .gitignore, or if it was ` +
-        "already committed, run `git rm --cached` on it and get a new FRED key",
+  ignoreScripts === "false",
+  ignoreScripts === "false"
+    ? "npm runs package scripts"
+    : ignoreScripts === "true"
+      ? "npm ignore-scripts is on, so npm ci skips this project's setup scripts: run " +
+        "`npm config set ignore-scripts false`, unset any npm_config_ignore_scripts " +
+        "environment variable, then run `npm ci`"
+      : "Could not read npm's ignore-scripts setting; check that npm works",
 );
 
+// npm ci's prepare script runs husky, which points Git at .husky/_ so the
+// commit-msg hook checks every commit message.
+let hooksPath = "";
+try {
+  hooksPath = execFileSync("git", ["config", "--get", "core.hooksPath"], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  // Unset: git exits non-zero.
+}
+const hooked =
+  hooksPath === ".husky/_" && existsSync(join(root, ".husky", "_"));
+report(
+  hooked,
+  hooked
+    ? "Git commit hook is installed"
+    : "Git commit hook is not installed: run `npm ci`",
+);
+
+// Setup has no FRED key yet, so ask FRED without one: its "api_key is not
+// set" reply proves this network can reach the API, through any proxy and
+// TLS inspection on the way.
 async function checkFred() {
-  if (!hasKey) {
-    report(false, "FRED lookup skipped because FRED_API_KEY is missing");
-    return;
-  }
   const url = new URL("https://api.stlouisfed.org/fred/series");
   url.search = new URLSearchParams({
     series_id: "CPIAUCSL",
-    api_key: key,
     file_type: "json",
   }).toString();
 
@@ -64,23 +88,20 @@ async function checkFred() {
       signal: AbortSignal.timeout(10_000),
       redirect: "error",
     });
-    if (response.status !== 200) {
-      report(false, `FRED lookup returned HTTP ${response.status}`);
+    const data = await response.json().catch(() => null);
+    if (response.status === 400 && /api_key/.test(data?.error_message ?? "")) {
+      report(true, "FRED API is reachable");
       return;
     }
-    const data = await response.json();
-    const found = Array.isArray(data?.seriess) && data.seriess.length > 0;
-    report(found, found ? "FRED returned series data" : "FRED returned no series data");
+    report(false, `FRED API returned an unexpected HTTP ${response.status}`);
   } catch (error) {
-    // Error messages can echo the credential-bearing URL, so print only the
-    // error code or name, never the message.
     const code = error?.cause?.code ?? error?.name ?? "unknown error";
-    report(false, `FRED lookup failed (${code})`);
-    console.log(
-      "     Behind a proxy? Set HTTPS_PROXY and NODE_USE_ENV_PROXY=1 (Node 22.21+ or 24+).\n" +
-        "     TLS inspection? Set NODE_EXTRA_CA_CERTS to your company CA file.",
-    );
+    report(false, `FRED API is unreachable (${code})`);
   }
+  console.log(
+    "     Behind a proxy? Set HTTPS_PROXY and NODE_USE_ENV_PROXY=1 (Node 22.21+ or 24+).\n" +
+      "     TLS inspection? Set NODE_EXTRA_CA_CERTS to your company CA file.",
+  );
 }
 
 await checkFred();
@@ -90,8 +111,12 @@ await checkFred();
 try {
   execFileSync(
     process.execPath,
-    [join(root, "node_modules", "next", "dist", "bin", "next"), "telemetry", "disable"],
-    { stdio: "ignore", env: { ...process.env, FRED_API_KEY: "" } },
+    [
+      join(root, "node_modules", "next", "dist", "bin", "next"),
+      "telemetry",
+      "disable",
+    ],
+    { stdio: "ignore" },
   );
   report(true, "Next.js telemetry is disabled");
 } catch {
