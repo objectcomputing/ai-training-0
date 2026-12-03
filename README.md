@@ -18,21 +18,23 @@ git clone --single-branch -b main <url>
 
 Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`.
 
-Create a file named `.env` in the repo root holding your FRED key:
-
-```sh
-FRED_API_KEY=your-key-here
-```
-
-`npm run dev` loads `.env` automatically. Git ignores it, so the key is never committed; don't paste the key anywhere else.
-
-Run `npm run preflight`. Once all five checks pass, you’re ready to start.
+Run `npm run preflight`. Once all four checks pass, you’re ready to start.
 
 Add your personal GitLab project as a remote, replacing `<internal-url>` with its clone URL:
 
 ```sh
 git remote add gitlab <internal-url>
 ```
+
+## FRED key
+
+The game reads your FRED key from a file named `.env` in the repo root. Create it when the workshop gets to that step:
+
+```sh
+FRED_API_KEY=your-key-here
+```
+
+`npm run dev` loads `.env` automatically. Git ignores it, so the key is never committed; don't paste the key anywhere else.
 
 ## Checkpoints
 
@@ -51,7 +53,7 @@ Save your work, then fetch just the checkpoint you need and start a new branch f
 
 ```sh
 git add -A
-git commit -m "my work"
+git commit -m "chore: save my work"
 git fetch origin checkpoint/02-core
 git switch -c my-spinouts FETCH_HEAD
 npm ci
