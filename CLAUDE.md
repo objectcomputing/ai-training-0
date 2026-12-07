@@ -6,8 +6,10 @@ Guess-the-historical-price game (Next.js) using FRED average-price data.
 Run `npm run check` (lint, types, tests, build) before saying a task is complete.
 
 ## Secrets
-FRED_API_KEY lives in `.env` (gitignored) and is read server-side only.
-Never commit it, read or print `.env`, or prefix the key NEXT_PUBLIC_.
+FRED_API_KEY lives in `.env` (gitignored). The app reads it server-side only; never commit it or prefix it NEXT_PUBLIC_.
+Never read, cat or print `.env`: everything you read is sent to the model.
+To call the FRED API yourself, let the shell fill in the key so it never appears in your context:
+`curl -s "https://api.stlouisfed.org/fred/series?series_id=CPIAUCSL&file_type=json&api_key=$(sed -n 's/^FRED_API_KEY=//p' .env | tr -d '\r')"`
 
 ## Git
 Work on a branch, not main. Small commits with clear messages.
