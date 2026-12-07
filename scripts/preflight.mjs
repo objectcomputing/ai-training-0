@@ -1,4 +1,5 @@
 import { execFileSync, execSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -51,13 +52,52 @@ report(
       : "Could not read npm's ignore-scripts setting; check that npm works",
 );
 
-// Setup has no FRED key yet, so ask FRED without one: its "api_key is not
-// set" reply proves this network can reach the API, through any proxy and
-// TLS inspection on the way.
+// The FRED key lives in .env as one line, FRED_API_KEY=<key>, which both
+// `npm run dev` and the curl line in CLAUDE.md read. Catch the usual ways
+// that file goes wrong before Claude needs it. Never print the key.
+function readFredKey() {
+  const path = join(root, ".env");
+  if (!existsSync(path)) {
+    return {
+      problem: existsSync(join(root, ".env.txt"))
+        ? "Your editor saved the key file as .env.txt; rename it to .env"
+        : "Create a file named .env in the repo root holding FRED_API_KEY=<your key>",
+    };
+  }
+  const bytes = readFileSync(path);
+  // PowerShell 5.1's `>` and Out-File write UTF-16 or a byte-order mark.
+  if (bytes.includes(0) || bytes[0] === 0xef || bytes[0] === 0xfe || bytes[0] === 0xff) {
+    return { problem: "Save .env as plain UTF-8 text, without a byte-order mark" };
+  }
+  const line = bytes
+    .toString("utf8")
+    .split(/\r?\n/)
+    .findLast((text) => text.startsWith("FRED_API_KEY="));
+  if (line === undefined) {
+    return { problem: ".env needs a line that starts FRED_API_KEY=" };
+  }
+  const key = line.slice("FRED_API_KEY=".length);
+  if (!/^[a-z0-9]{32}$/.test(key)) {
+    return {
+      problem:
+        "FRED_API_KEY in .env must be your 32-character FRED key, with no quotes or spaces",
+    };
+  }
+  return { key };
+}
+
+// Ask FRED for one series with the key, which also proves this network can
+// reach the API through any proxy and TLS inspection on the way.
 async function checkFred() {
+  const { key, problem } = readFredKey();
+  if (problem) {
+    report(false, problem);
+    return;
+  }
   const url = new URL("https://api.stlouisfed.org/fred/series");
   url.search = new URLSearchParams({
     series_id: "CPIAUCSL",
+    api_key: key,
     file_type: "json",
   }).toString();
 
@@ -66,13 +106,19 @@ async function checkFred() {
       signal: AbortSignal.timeout(10_000),
       redirect: "error",
     });
+    if (response.status === 200) {
+      report(true, "FRED accepts the key in .env");
+      return;
+    }
     const data = await response.json().catch(() => null);
     if (response.status === 400 && /api_key/.test(data?.error_message ?? "")) {
-      report(true, "FRED API is reachable");
+      report(false, "FRED rejected the key in .env; copy it again from your FRED account");
       return;
     }
     report(false, `FRED API returned an unexpected HTTP ${response.status}`);
   } catch (error) {
+    // An error message can echo the URL, which holds the key, so print only
+    // the error code or name.
     const code = error?.cause?.code ?? error?.name ?? "unknown error";
     report(false, `FRED API is unreachable (${code})`);
   }
