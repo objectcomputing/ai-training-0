@@ -41,9 +41,6 @@ git remote add gitlab <internal-url>
 | `main` = `checkpoint/01-skeleton` | Starting point |
 | `checkpoint/02-core` | Core build complete |
 | `checkpoint/03-lock-down` | After Locking it down |
-| `checkpoint/04-round-writers` | After Parallel round writers |
-| `checkpoint/05-fred-mcp` | After Live FRED lookup with an MCP server |
-| `checkpoint/06-house-rules` | After House rules |
 
 ## Catch up
 
