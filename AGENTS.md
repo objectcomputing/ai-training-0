@@ -6,9 +6,8 @@ Run `npm run check` (lint, types, tests, build) before saying a task is complete
 
 ## Secrets
 FRED_API_KEY lives in `.env` (gitignored). The app reads it server-side only; never commit it or prefix it NEXT_PUBLIC_.
-Never read, cat or print `.env`: everything you read is sent to the model.
-To call the FRED API yourself, let the shell fill in the key so it never appears in your context:
-`curl -s "https://api.stlouisfed.org/fred/series?series_id=CPIAUCSL&file_type=json&api_key=$(sed -n 's/^FRED_API_KEY=//p' .env | tr -d '\r')"`
+Never read, cat or print `.env`: everything you read is sent to the model. A hook blocks it.
+To call the FRED API yourself, run `npm run fred -- '<path>'`, e.g. `npm run fred -- 'series/observations?series_id=APU0000708111'`. It reads the key itself and prints FRED's JSON.
 
 ## Git
 Work on a branch, not main. Small commits with clear messages.
