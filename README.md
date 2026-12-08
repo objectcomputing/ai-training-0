@@ -18,10 +18,10 @@ git clone --single-branch -b main <url>
 
 Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`. It warns that `eslint@9` is no longer supported; that is expected, because Next.js's ESLint config does not work with ESLint 10 yet.
 
-Create a file named `.env` in the repo root holding your FRED key. Claude needs it to try the FRED API while it plans and builds:
+Copy `.env.example` to `.env`, then open `.env` and replace `your-key-here` with your FRED key. Claude needs it to try the FRED API while it plans and builds:
 
 ```sh
-FRED_API_KEY=your-key-here
+cp .env.example .env
 ```
 
 `npm run dev` loads `.env` automatically. Git ignores it, so the key is never committed; don't paste the key anywhere else.
