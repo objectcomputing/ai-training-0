@@ -1,4 +1,5 @@
 {
+  "disableAutoMode": "disable",
   "permissions": {
     "deny": ["Bash(git commit *)", "Bash(git push *)"]
   }
