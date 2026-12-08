@@ -4,7 +4,7 @@ This is the starter for a hands-on Claude Code workshop. You’ll build a Next.j
 
 ## Prerequisites
 
-- Node.js 22.13 or later in the 22.x line, 24.x, or 26 and later. The included `.nvmrc` selects Node 24.
+- Node.js 22.13 or later in the 22.x line, 24.x, or 26 and later. The included `.nvmrc` selects Node 22.
 - Git, and Claude Code 2.1.295 or later. Check with `claude --version`; `claude update` installs the latest.
 - A free [FRED API key](https://fred.stlouisfed.org/docs/api/api_key.html).
 
@@ -16,7 +16,7 @@ Replace `<url>` with the workshop repository URL. Clone only `main` so Claude ca
 git clone --single-branch -b main <url>
 ```
 
-Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`. It warns that `eslint@9` is no longer supported; that is expected, because Next.js's ESLint config does not work with ESLint 10 yet.
+Enter the cloned directory. If you use nvm, run `nvm use`, which picks the Node 22 you have installed; if it says none is installed, run `nvm install` first. Install the dependencies with `npm ci`. It warns that `eslint@9` is no longer supported; that is expected, because Next.js's ESLint config does not work with ESLint 10 yet.
 
 Copy `.env.example` to `.env`, then open `.env` and replace `your-key-here` with your FRED key. Claude needs it to try the FRED API while it plans and builds:
 
