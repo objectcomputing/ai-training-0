@@ -16,7 +16,7 @@ Replace `<url>` with the workshop repository URL. Clone only `main` so Claude ca
 git clone --single-branch -b main <url>
 ```
 
-Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`.
+Enter the cloned directory. If you use nvm, run `nvm install` and `nvm use`. Install the dependencies with `npm ci`. It warns that `eslint@9` is no longer supported; that is expected, because Next.js's ESLint config does not work with ESLint 10 yet.
 
 Create a file named `.env` in the repo root holding your FRED key. Claude needs it to try the FRED API while it plans and builds:
 
