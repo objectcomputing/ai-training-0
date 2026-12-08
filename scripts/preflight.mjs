@@ -82,7 +82,7 @@ function readFredKey() {
     return {
       problem: existsSync(join(root, ".env.txt"))
         ? "Your editor saved the key file as .env.txt; rename it to .env"
-        : "Create a file named .env in the repo root holding FRED_API_KEY=<your key>",
+        : "Copy .env.example to .env in the repo root and put your FRED key in it",
     };
   }
   const bytes = readFileSync(path);
@@ -98,6 +98,9 @@ function readFredKey() {
     return { problem: ".env needs a line that starts FRED_API_KEY=" };
   }
   const key = line.slice("FRED_API_KEY=".length);
+  if (key === "your-key-here") {
+    return { problem: "Replace your-key-here in .env with your FRED key" };
+  }
   if (!/^[a-z0-9]{32}$/.test(key)) {
     return {
       problem:
