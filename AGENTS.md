@@ -13,8 +13,7 @@ Next.js App Router, TypeScript, Tailwind CSS, Vitest.
 ## FRED key
 - `FRED_API_KEY` lives in `.env`, which git ignores. Use it only in server code; never commit it or prefix it `NEXT_PUBLIC_`.
 - Never read, cat or print `.env`: anything you read is sent to the model.
-- To call FRED yourself, let the shell fill in the key:
-  `curl -s "https://api.stlouisfed.org/fred/series?series_id=CPIAUCSL&file_type=json&api_key=$(sed -n 's/^FRED_API_KEY=//p' .env | tr -d '\r')"`
+- To call FRED yourself, run `npm run fred -- '<path>'`, e.g. `npm run fred -- 'series/observations?series_id=APU0000708111'`. It reads the key itself and prints FRED's JSON.
 
 ## Git
 Work on a branch, not main. Small commits with clear messages.
