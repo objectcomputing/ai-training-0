@@ -74,7 +74,7 @@ report(
 );
 
 // The FRED key lives in .env as one line, FRED_API_KEY=<key>, which both
-// `npm run dev` and the curl line in AGENTS.md read. Catch the usual ways
+// `npm run dev` and `npm run fred` read. Catch the usual ways
 // that file goes wrong before Claude needs it. Never print the key.
 function readFredKey() {
   const path = join(root, ".env");
